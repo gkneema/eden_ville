@@ -26,8 +26,12 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
+            'role' => 'CLIENT',
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'is_active' => true,
+            'session_version' => 1,
+            'failed_login_attempts' => 0,
             'remember_token' => Str::random(10),
         ];
     }

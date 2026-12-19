@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Middleware\EnsureSchemaCurrentMiddleware;
+use App\Http\Middleware\EnsureValidEfiosSession;
 use App\Http\Middleware\ForceHttpsMiddleware;
+use App\Http\Middleware\RequireInternalStaff;
+use App\Http\Middleware\RequireOrganizationAdmin;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +22,12 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeadersMiddleware::class,
             ForceHttpsMiddleware::class,
             EnsureSchemaCurrentMiddleware::class,
+        ]);
+
+        $middleware->alias([
+            'efios.auth' => EnsureValidEfiosSession::class,
+            'efios.org_admin' => RequireOrganizationAdmin::class,
+            'efios.staff' => RequireInternalStaff::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
