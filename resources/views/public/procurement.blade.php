@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.public-page-head', [
     'eyebrow' => 'Tenders & Supply Chain',
-    'heading' => 'Procurement &amp; Prequalification.',
+    'heading' => 'Procurement & Prequalification.',
     'lead' => 'Structured onboarding for Kenyan specialist subcontractors, material suppliers, and institutional tender invitations.',
 ])
 

@@ -29,7 +29,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="sm:col-span-2">
                 <label for="news-title" class="block text-xs font-semibold mb-1">Headline *</label>
-                <input id="news-title" name="title" type="text" required class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                <input id="news-title" name="title" type="text" required autocomplete="off" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
             </div>
             <div>
                 <label for="news-region" class="block text-xs font-semibold mb-1">Region *</label>
@@ -41,7 +41,7 @@
             </div>
             <div>
                 <label for="news-url" class="block text-xs font-semibold mb-1">External Reference Link</label>
-                <input id="news-url" name="url" type="url" placeholder="https://..." class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                <input id="news-url" name="url" type="url" autocomplete="url" placeholder="https://..." class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
             </div>
             <div class="sm:col-span-4">
                 <label for="news-excerpt" class="block text-xs font-semibold mb-1">Summary Excerpt *</label>
@@ -96,11 +96,11 @@
                 @csrf
                 <div>
                     <label for="src-name" class="block text-xs font-semibold mb-1">Source Name *</label>
-                    <input id="src-name" name="name" type="text" required class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+                    <input id="src-name" name="name" type="text" required autocomplete="off" class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
                 </div>
                 <div>
                     <label for="src-url" class="block text-xs font-semibold mb-1">Public RSS / Atom URL *</label>
-                    <input id="src-url" name="url" type="url" required placeholder="https://example.org/feed.xml" class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+                    <input id="src-url" name="url" type="url" required autocomplete="url" placeholder="https://example.org/feed.xml" class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm">
                 </div>
                 <div>
                     <label for="src-region" class="block text-xs font-semibold mb-1">Default Region *</label>
@@ -131,7 +131,7 @@
                             <span class="rounded-full px-2.5 py-0.5 font-bold uppercase {{ $item->status === 'approved' ? 'bg-mint text-brand-deep' : ($item->status === 'rejected' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800') }}">
                                 {{ $item->status }}
                             </span>
-                            <span class="font-mono text-concrete">{{ strtoupper($item->region) }} · {{ $item->origin }}</span>
+                            <span class="font-mono text-concrete">{{ strtoupper(str_replace('-', ' ', $item->region)) }} · {{ $item->origin }}</span>
                             <span class="text-concrete">{{ $item->source_name }}</span>
                         </div>
                         <h3 class="font-semibold text-charcoal">{{ $item->title }}</h3>

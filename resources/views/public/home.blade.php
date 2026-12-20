@@ -30,21 +30,21 @@
                     <p class="text-[11px] font-bold uppercase tracking-widest text-gold">Operating Baseline</p>
                     <h2 class="font-display text-xl font-bold text-brand-deep">Six Intelligence &amp; Delivery Controls</h2>
                     <ul class="space-y-2 text-sm text-charcoal">
-                        <li class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <li class="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
                             <span>Structural &amp; Civil Checks</span>
-                            <span class="font-mono text-xs font-bold text-brand">EFIOS-ENG</span>
+                            <span class="font-mono text-xs font-bold text-brand shrink-0 whitespace-nowrap">EFIOS-ENG</span>
                         </li>
-                        <li class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <li class="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
                             <span>BOQ &amp; Take-Off Governance</span>
-                            <span class="font-mono text-xs font-bold text-brand">EFIOS-COM</span>
+                            <span class="font-mono text-xs font-bold text-brand shrink-0 whitespace-nowrap">EFIOS-COM</span>
                         </li>
-                        <li class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <li class="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
                             <span>Controlled FOR CONSTRUCTION Vault</span>
-                            <span class="font-mono text-xs font-bold text-brand">FOUR-EYES</span>
+                            <span class="font-mono text-xs font-bold text-brand shrink-0 whitespace-nowrap">FOUR-EYES</span>
                         </li>
-                        <li class="flex items-center justify-between">
+                        <li class="flex items-center justify-between gap-3">
                             <span>Direct Site Supervision &amp; MEP</span>
-                            <span class="font-mono text-xs font-bold text-brand">KE / EA</span>
+                            <span class="font-mono text-xs font-bold text-brand shrink-0 whitespace-nowrap">KE / EA</span>
                         </li>
                     </ul>
                     <p class="text-xs text-concrete pt-1">{{ $company['address_line1'] }}</p>
@@ -132,7 +132,7 @@
         @foreach ($newsItems as $item)
             <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-2 efios-reveal">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-gold">
-                    {{ strtoupper($item->region) }} · {{ $item->date_label ?? 'Briefing' }}
+                    {{ strtoupper(str_replace('-', ' ', $item->region)) }} · {{ $item->date_label ?? 'Briefing' }}
                 </p>
                 <h3 class="font-display text-lg font-bold text-charcoal">{{ $item->title }}</h3>
                 <p class="text-sm text-concrete line-clamp-3">{{ $item->excerpt }}</p>

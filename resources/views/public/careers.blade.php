@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.public-page-head', [
     'eyebrow' => 'Join Edenville',
-    'heading' => 'Careers in Engineering &amp; Construction.',
+    'heading' => 'Careers in Engineering & Construction.',
     'lead' => 'Apply directly to join our civil, structural, quantity surveying, project management, or site operations teams in Kenya.',
 ])
 
@@ -34,15 +34,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
                 <label for="app-name" class="block text-xs font-semibold mb-1.5">Full Name *</label>
-                <input id="app-name" name="name" type="text" required value="{{ old('name') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                <input id="app-name" name="name" type="text" required autocomplete="name" value="{{ old('name') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
             </div>
             <div>
                 <label for="app-email" class="block text-xs font-semibold mb-1.5">Email Address *</label>
-                <input id="app-email" name="email" type="email" required value="{{ old('email') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                <input id="app-email" name="email" type="email" required autocomplete="email" value="{{ old('email') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
             </div>
             <div>
                 <label for="app-phone" class="block text-xs font-semibold mb-1.5">Phone Number</label>
-                <input id="app-phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="+254 7..." class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                <input id="app-phone" name="phone" type="tel" autocomplete="tel" value="{{ old('phone') }}" placeholder="+254 7..." class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
             </div>
             <div>
                 <label for="app-area" class="block text-xs font-semibold mb-1.5">Practice Area *</label>

@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.public-page-head', [
     'eyebrow' => 'Operational Standards',
-    'heading' => 'Quality, Safety &amp; Sustainability.',
+    'heading' => 'Quality, Safety & Sustainability.',
     'lead' => 'Site HSE discipline, material traceability, and low-waste execution across all Kenyan construction sites.',
 ])
 

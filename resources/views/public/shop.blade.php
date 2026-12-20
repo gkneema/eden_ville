@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.public-page-head', [
     'eyebrow' => 'Packages & Material Estimates',
-    'heading' => 'House Packages &amp; Building Materials.',
+    'heading' => 'House Packages & Building Materials.',
     'lead' => 'Select turnkey house packages or certified Kenyan building materials to compile an official quotation request — no card or automated charge occurs here.',
 ])
 
@@ -57,15 +57,15 @@
 
             <div>
                 <label for="quote-name" class="block text-xs font-semibold mb-1">Your Name *</label>
-                <input id="quote-name" name="name" type="text" required value="{{ old('name') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                <input id="quote-name" name="name" type="text" required autocomplete="name" value="{{ old('name') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
             </div>
             <div>
                 <label for="quote-email" class="block text-xs font-semibold mb-1">Email *</label>
-                <input id="quote-email" name="email" type="email" required value="{{ old('email') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                <input id="quote-email" name="email" type="email" required autocomplete="email" value="{{ old('email') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
             </div>
             <div>
                 <label for="quote-phone" class="block text-xs font-semibold mb-1">Phone / WhatsApp</label>
-                <input id="quote-phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="+254 7..." class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                <input id="quote-phone" name="phone" type="tel" autocomplete="tel" value="{{ old('phone') }}" placeholder="+254 7..." class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
             </div>
             <div>
                 <label for="quote-notes" class="block text-xs font-semibold mb-1">Delivery County &amp; Quantities</label>

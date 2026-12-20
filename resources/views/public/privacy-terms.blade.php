@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.public-page-head', [
     'eyebrow' => 'Compliance & Governance · Version '.config('efios.privacy_version'),
-    'heading' => 'Privacy Policy &amp; Terms of Service.',
+    'heading' => 'Privacy Policy & Terms of Service.',
     'lead' => 'Transparent disclosure aligned with Kenya\'s Data Protection Act, 2019 prior to formal legal sign-off.',
 ])
 

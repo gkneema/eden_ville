@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.public-page-head', [
     'eyebrow' => 'Portfolio & Execution',
-    'heading' => 'Projects &amp; Case Studies.',
+    'heading' => 'Projects & Case Studies.',
     'lead' => 'Representative commercial, residential, industrial, and retrofit infrastructure packages executed across Kenya.',
 ])
 

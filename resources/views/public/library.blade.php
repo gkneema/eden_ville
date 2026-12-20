@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.public-page-head', [
     'eyebrow' => 'Pre-Construction Governance',
-    'heading' => 'Technical Library &amp; Checklists.',
+    'heading' => 'Technical Library & Checklists.',
     'lead' => 'Practical PDF checklists prepared for Kenyan property owners, project managers, and tender teams before mobilization.',
 ])
 

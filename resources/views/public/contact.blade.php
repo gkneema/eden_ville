@@ -43,19 +43,19 @@
                 </div>
                 <div>
                     <label for="lead-name" class="block text-xs font-semibold mb-1.5">Full Name *</label>
-                    <input id="lead-name" name="name" type="text" required value="{{ old('name') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                    <input id="lead-name" name="name" type="text" required autocomplete="name" value="{{ old('name') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
                 </div>
                 <div>
                     <label for="lead-company" class="block text-xs font-semibold mb-1.5">Company / Organization</label>
-                    <input id="lead-company" name="company" type="text" value="{{ old('company') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                    <input id="lead-company" name="company" type="text" autocomplete="organization" value="{{ old('company') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
                 </div>
                 <div>
                     <label for="lead-email" class="block text-xs font-semibold mb-1.5">Work / Personal Email *</label>
-                    <input id="lead-email" name="email" type="email" required value="{{ old('email') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                    <input id="lead-email" name="email" type="email" required autocomplete="email" value="{{ old('email') }}" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
                 </div>
                 <div>
                     <label for="lead-phone" class="block text-xs font-semibold mb-1.5">Phone</label>
-                    <input id="lead-phone" name="phone" type="tel" value="{{ old('phone') }}" placeholder="+254 7..." class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
+                    <input id="lead-phone" name="phone" type="tel" autocomplete="tel" value="{{ old('phone') }}" placeholder="+254 7..." class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-sm">
                 </div>
                 <div>
                     <label for="lead-location" class="block text-xs font-semibold mb-1.5">Site Location / County</label>

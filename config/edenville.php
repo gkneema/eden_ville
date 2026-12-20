@@ -7,7 +7,7 @@ return [
         'address_line1' => 'Wood Vale Grove, Westlands, Nairobi, Kenya',
         'address_line2' => 'P.O. Box 51609-00100 · Reg. No. PVT-DLULX8PZ',
         'phone' => '+254 701 436029',
-        'email' => env('NN_CONTACT_EMAIL', env('MAIL_FROM_ADDRESS', 'info@edenvilleconstructions.co.ke')),
+        'email' => env('EF_CONTACT_EMAIL', 'info@edenvilleconstructions.co.ke'),
         'registration_no' => 'PVT-DLULX8PZ',
     ],
 

@@ -29,7 +29,7 @@
                 <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between gap-4 efios-reveal">
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-gold">
-                            {{ strtoupper($item->region) }} · {{ $item->date_label ?? ($item->published_at?->format('F Y') ?? 'Recent') }}
+                            {{ strtoupper(str_replace('-', ' ', $item->region)) }} · {{ $item->date_label ?? ($item->published_at?->format('F Y') ?? 'Recent') }}
                         </p>
                         <h2 class="mt-2 font-display text-lg font-bold text-charcoal">{{ $item->title }}</h2>
                         <p class="mt-2 text-sm text-concrete leading-relaxed">{{ $item->excerpt }}</p>

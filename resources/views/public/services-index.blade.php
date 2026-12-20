@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.public-page-head', [
     'eyebrow' => 'Capabilities Directory',
-    'heading' => 'What We Build &amp; Engineer.',
+    'heading' => 'What We Build & Engineer.',
     'lead' => 'Twelve integrated building, civil, structural, MEP, smart technology, and cost control services delivered across Kenya.',
 ])
 

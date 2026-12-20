@@ -32,14 +32,20 @@ export function initEfiosMotion() {
                     entries.forEach((entry) => {
                         if (entry.isIntersecting) {
                             entry.target.classList.add('is-visible');
-                        } else {
-                            entry.target.classList.remove('is-visible');
+                            observer.unobserve(entry.target);
                         }
                     });
                 },
-                { threshold: 0, rootMargin: '0px 0px -24px 0px' }
+                { threshold: 0, rootMargin: '80px 0px 0px 0px' }
             );
-            reveals.forEach((el) => observer.observe(el));
+            reveals.forEach((el) => {
+                const rect = el.getBoundingClientRect();
+                if (rect.top <= window.innerHeight + 80) {
+                    el.classList.add('is-visible');
+                } else {
+                    observer.observe(el);
+                }
+            });
         }
     }
 

@@ -51,6 +51,7 @@ class Phase3PublicAndCrmTest extends TestCase
             $response = $this->get($path);
             $response->assertStatus(200);
             $response->assertSee('Edenville', false);
+            $response->assertDontSee('&amp;amp;', false);
 
             $csp = (string) $response->headers->get('Content-Security-Policy');
             $html = $response->getContent();
