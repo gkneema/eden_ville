@@ -76,6 +76,50 @@
         @endif
     </section>
 
+    @if ($reviewQueue->isNotEmpty())
+        <section class="rounded-2xl border border-amber-200 bg-white p-6 shadow-xs space-y-4">
+            <h2 class="font-display text-xl font-bold text-brand-deep">Assigned Document Review Queue ({{ $reviewQueue->count() }})</h2>
+            <div class="divide-y divide-slate-100">
+                @foreach ($reviewQueue as $doc)
+                    <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <div>
+                            <p class="font-semibold text-charcoal">{{ $doc->doc_number }} rev {{ $doc->revision }} · {{ $doc->title }}</p>
+                            <p class="text-xs text-concrete">
+                                {{ $doc->project?->code ?? 'Organization' }} · Status: {{ $doc->approval_state }} · Uploaded by {{ $doc->uploader?->name ?? 'Staff' }}
+                            </p>
+                        </div>
+                        <a href="{{ route('vault.documents.show', $doc) }}" class="inline-flex min-h-[40px] items-center rounded-xl bg-brand px-4 text-xs font-bold text-white hover:bg-brand-deep">
+                            Open Review Workflow
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+        <h2 class="font-display text-xl font-bold text-brand-deep">Accessible Controlled Documents ({{ $accessibleDocuments->count() }})</h2>
+        @if ($accessibleDocuments->isEmpty())
+            <p class="text-sm text-concrete">No released clean documents match your current role and project scope yet.</p>
+        @else
+            <div class="divide-y divide-slate-100">
+                @foreach ($accessibleDocuments as $doc)
+                    <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <div>
+                            <p class="font-semibold text-charcoal">{{ $doc->doc_number }} rev {{ $doc->revision }} · {{ $doc->title }}</p>
+                            <p class="text-xs text-concrete">
+                                {{ $doc->project?->code ?? 'Organization' }} · {{ $doc->status }} ({{ $doc->classification }}) · {{ $doc->original_name }}
+                            </p>
+                        </div>
+                        <a href="{{ route('vault.documents.download', $doc) }}" class="inline-flex min-h-[40px] items-center rounded-xl border border-slate-300 px-4 text-xs font-bold text-brand-deep hover:bg-slate-50">
+                            Download Verified Copy
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </section>
+
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
             <h2 class="font-display text-xl font-bold text-brand-deep">Organization Memberships</h2>

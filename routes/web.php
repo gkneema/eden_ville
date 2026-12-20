@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminCrmController;
 use App\Http\Controllers\Admin\AdminWorkspaceController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DocumentVaultController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PublicSiteController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,7 @@ Route::middleware('throttle:web-read')->group(function () {
 
     Route::get('/library', [PublicSiteController::class, 'library'])->name('library');
     Route::get('/library.html', [PublicSiteController::class, 'library']);
+    Route::get('/library/released/{document}/download', [PublicSiteController::class, 'downloadPublicDocument'])->name('library.released.download');
     Route::get('/library/{slug}/download', [PublicSiteController::class, 'downloadLibraryPdf'])->name('library.download');
 
     Route::get('/insights', [PublicSiteController::class, 'insights'])->name('insights');
@@ -68,6 +70,15 @@ Route::middleware(['auth', 'efios.auth'])->group(function () {
     Route::get('/portal', [PortalController::class, 'index'])->name('portal.index');
     Route::get('/portal/projects/{project}', [PortalController::class, 'showProject'])->name('portal.projects.show');
 
+    Route::prefix('vault/documents')->name('vault.documents.')->group(function () {
+        Route::get('/{document}', [DocumentVaultController::class, 'show'])->name('show');
+        Route::post('/{document}/start-review', [DocumentVaultController::class, 'startReview'])->name('start-review');
+        Route::post('/{document}/decision', [DocumentVaultController::class, 'decideReview'])->name('decision');
+        Route::post('/{document}/release', [DocumentVaultController::class, 'release'])->name('release');
+        Route::get('/{document}/download', [DocumentVaultController::class, 'download'])->name('download');
+        Route::get('/{document}/review-download', [DocumentVaultController::class, 'reviewDownload'])->name('review-download');
+    });
+
     Route::middleware('efios.staff')
         ->prefix('admin')
         ->name('admin.')
@@ -75,6 +86,15 @@ Route::middleware(['auth', 'efios.auth'])->group(function () {
             Route::get('/leads', [AdminCrmController::class, 'leads'])->name('leads.index');
             Route::patch('/leads/{lead}', [AdminCrmController::class, 'updateLead'])->name('leads.update');
             Route::patch('/applications/{application}', [AdminCrmController::class, 'updateApplication'])->name('applications.update');
+            Route::get('/attachments/{attachment}/download', [AdminCrmController::class, 'downloadAttachment'])->name('attachments.download');
+            Route::post('/attachments/{attachment}/scan', [AdminCrmController::class, 'rescanAttachment'])->name('attachments.scan');
+
+            Route::get('/documents', [DocumentVaultController::class, 'index'])->name('documents.index');
+            Route::post('/documents', [DocumentVaultController::class, 'store'])->name('documents.store');
+            Route::patch('/documents/{document}', [DocumentVaultController::class, 'updateMetadata'])->name('documents.update');
+            Route::post('/documents/{document}/scan', [DocumentVaultController::class, 'rescan'])->name('documents.scan');
+            Route::post('/documents/{document}/submit', [DocumentVaultController::class, 'submit'])->name('documents.submit');
+            Route::post('/documents/{document}/assign-reviewer', [DocumentVaultController::class, 'assignReviewer'])->name('documents.assign-reviewer');
 
             Route::get('/news', [AdminCrmController::class, 'news'])->name('news.index');
             Route::post('/news/items', [AdminCrmController::class, 'storeNewsItem'])->name('news.items.store');

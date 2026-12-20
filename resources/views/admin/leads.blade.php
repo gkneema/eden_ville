@@ -75,6 +75,24 @@
                         @if ($lead->itemsList() !== [])
                             <p class="mt-1 text-xs font-semibold text-brand">Requested Items: {{ implode(', ', $lead->itemsList()) }}</p>
                         @endif
+                        @php $atts = $leadAttachments->get($lead->id, collect()); @endphp
+                        @if ($atts->isNotEmpty())
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @foreach ($atts as $att)
+                                    <div class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs">
+                                        <span class="font-medium text-charcoal">{{ $att->original_name }}</span>
+                                        <span class="font-mono text-[10px] font-bold {{ $att->scan_status === 'CLEAN' ? 'text-emerald-700' : 'text-amber-700' }}">{{ $att->scan_status }}</span>
+                                        @if ($att->scan_status === 'CLEAN')
+                                            <a href="{{ route('admin.attachments.download', $att) }}" class="font-bold text-brand hover:underline">Download</a>
+                                        @endif
+                                        <form method="POST" action="{{ route('admin.attachments.scan', $att) }}" class="inline">
+                                            @csrf
+                                            <button type="submit" class="text-[11px] font-semibold text-concrete hover:text-charcoal">Rescan</button>
+                                        </form>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
 
                     <form method="POST" action="{{ route('admin.leads.update', $lead) }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end pt-2 border-t border-slate-100">
@@ -140,6 +158,20 @@
                     </div>
                     <p class="text-sm font-semibold text-charcoal">{{ $app->name }} · <span class="font-normal text-concrete">{{ $app->email }}</span></p>
                     <p class="text-sm text-slate-600">{{ $app->cover_note }}</p>
+                    @php $appAtts = $appAttachments->get($app->id, collect()); @endphp
+                    @if ($appAtts->isNotEmpty())
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ($appAtts as $att)
+                                <div class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs">
+                                    <span class="font-medium text-charcoal">{{ $att->original_name }}</span>
+                                    <span class="font-mono text-[10px] font-bold {{ $att->scan_status === 'CLEAN' ? 'text-emerald-700' : 'text-amber-700' }}">{{ $att->scan_status }}</span>
+                                    @if ($att->scan_status === 'CLEAN')
+                                        <a href="{{ route('admin.attachments.download', $att) }}" class="font-bold text-brand hover:underline">Download</a>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                     <form method="POST" action="{{ route('admin.applications.update', $app) }}" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
                         @csrf
                         @method('PATCH')

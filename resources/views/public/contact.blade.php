@@ -25,7 +25,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('public.leads.store') }}" class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-5">
+        <form method="POST" action="{{ route('public.leads.store') }}" enctype="multipart/form-data" class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-5">
             @csrf
             <div class="sr-only" aria-hidden="true">
                 <label for="lead-website">Website</label>
@@ -94,6 +94,11 @@
             <div>
                 <label for="lead-description" class="block text-xs font-semibold mb-1.5">Project Brief &amp; Scope *</label>
                 <textarea id="lead-description" name="description" rows="4" required placeholder="Outline plot size, floors/m2, target timeline, and approval status..." class="w-full rounded-xl border border-slate-300 p-3 text-sm">{{ old('description') }}</textarea>
+            </div>
+
+            <div>
+                <label for="lead-attachments" class="block text-xs font-semibold mb-1.5">Optional Drawings, BOQ, or Site Brief (.pdf, .dwg, .dxf, .xlsx, .docx, images)</label>
+                <input id="lead-attachments" name="attachments[]" type="file" multiple class="w-full rounded-xl border border-slate-300 p-2 text-xs">
             </div>
 
             <label class="flex items-start gap-2.5 text-xs text-concrete">

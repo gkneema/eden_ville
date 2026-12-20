@@ -39,6 +39,10 @@ return [
         FILTER_VALIDATE_BOOLEAN
     ),
 
+    'clamscan_path' => (string) env('CLAMSCAN_PATH', 'clamscan'),
+
+    'vault_dir' => (string) env('EF_VAULT_DIR', storage_path('app/vault')),
+
     'enable_in_process_scheduler' => filter_var(env('ENABLE_SCHEDULER', false), FILTER_VALIDATE_BOOLEAN),
 
     'cors_allowed_origins' => array_values(array_filter(array_map(

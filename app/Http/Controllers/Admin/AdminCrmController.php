@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\Attachment;
 use App\Models\Lead;
 use App\Models\NewsItem;
 use App\Models\NewsSource;
@@ -13,12 +14,14 @@ use App\Models\User;
 use App\Services\AccessControlService;
 use App\Services\AuditLogger;
 use App\Services\NewsFeedService;
+use App\Services\VaultFileService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 class AdminCrmController extends Controller
@@ -72,17 +75,92 @@ class AdminCrmController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'role']);
 
+        $leadIds = $leads->pluck('id')->all();
+        $appIds = $applications->pluck('id')->all();
+
+        $leadAttachments = $leadIds === [] ? collect() : Attachment::query()
+            ->where('organization_id', $activeOrg->id)
+            ->where('owner_type', 'lead')
+            ->whereIn('owner_id', $leadIds)
+            ->get()
+            ->groupBy('owner_id');
+
+        $appAttachments = $appIds === [] ? collect() : Attachment::query()
+            ->where('organization_id', $activeOrg->id)
+            ->where('owner_type', 'application')
+            ->whereIn('owner_id', $appIds)
+            ->get()
+            ->groupBy('owner_id');
+
         return view('admin.leads', [
             'title' => 'CRM Leads & Applications · '.config('efios.site_name'),
             'currentAdmin' => $user,
             'activeOrg' => $activeOrg,
             'leads' => $leads,
             'applications' => $applications,
+            'leadAttachments' => $leadAttachments,
+            'appAttachments' => $appAttachments,
             'internalAssignees' => $internalAssignees,
             'leadStatuses' => Lead::STATUSES,
             'appStatuses' => Application::STATUSES,
             'filters' => ['status' => $status, 'q' => $search],
         ]);
+    }
+
+    public function downloadAttachment(Request $request, Attachment $attachment, VaultFileService $vault, AuditLogger $audit): BinaryFileResponse
+    {
+        $user = $request->user();
+        /** @var Organization $activeOrg */
+        $activeOrg = $request->attributes->get('efios_active_org');
+
+        abort_unless((int) $attachment->organization_id === (int) $activeOrg->id, 404);
+
+        if ($attachment->scan_status !== 'CLEAN') {
+            abort(409, 'Attachment download blocked until malware scan status is CLEAN.');
+        }
+
+        $audit->record($activeOrg->id, 'attachment.downloaded', $attachment->owner_type, $attachment->owner_id, [
+            'attachment_id' => $attachment->id,
+            'file' => $attachment->original_name,
+        ], $user->id, $request);
+
+        return $vault->streamVerifiedDownload($attachment->stored_name, $attachment->original_name, $attachment->sha256);
+    }
+
+    public function rescanAttachment(Request $request, Attachment $attachment, VaultFileService $vault, AuditLogger $audit): RedirectResponse
+    {
+        $user = $request->user();
+        /** @var Organization $activeOrg */
+        $activeOrg = $request->attributes->get('efios_active_org');
+
+        abort_unless((int) $attachment->organization_id === (int) $activeOrg->id, 404);
+
+        $result = $vault->rescanStoredFile($attachment->stored_name);
+        if (! empty($result['missing'])) {
+            $attachment->update(['scan_status' => 'ERROR', 'scan_checked_at' => null]);
+
+            return back()->withErrors(['attachment' => 'Stored attachment file missing on disk.']);
+        }
+
+        if (($result['status'] ?? 'PENDING') === 'PENDING') {
+            return back()->withErrors(['attachment' => 'Malware scanner unavailable; attachment remains PENDING.']);
+        }
+
+        $attachment->update([
+            'scan_status' => $result['status'],
+            'scan_checked_at' => $result['checked_at'],
+        ]);
+
+        $audit->record($activeOrg->id, 'attachment.scanned', $attachment->owner_type, $attachment->owner_id, [
+            'attachment_id' => $attachment->id,
+            'scan_status' => $result['status'],
+        ], $user->id, $request);
+
+        if ($result['status'] === 'INFECTED') {
+            return back()->withErrors(['attachment' => "Malware detected in {$attachment->original_name}; download stays blocked."]);
+        }
+
+        return back()->with('status', "Attachment {$attachment->original_name} scanned CLEAN.");
     }
 
     public function updateLead(Request $request, Lead $lead, AccessControlService $access, AuditLogger $audit): RedirectResponse

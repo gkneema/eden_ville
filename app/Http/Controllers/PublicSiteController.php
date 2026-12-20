@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\Attachment;
+use App\Models\Document;
 use App\Models\EmailOutbox;
 use App\Models\Lead;
 use App\Models\NewsItem;
 use App\Models\NewsSource;
 use App\Models\Organization;
 use App\Services\AuditLogger;
+use App\Services\VaultFileService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -84,11 +87,68 @@ class PublicSiteController extends Controller
 
     public function library(): View
     {
+        $publicOrg = $this->resolvePublicOrganization();
+        $releasedDocs = collect();
+
+        if ($publicOrg) {
+            $releasedDocs = Document::query()
+                ->where('organization_id', $publicOrg->id)
+                ->where('access_level', 'public')
+                ->where('classification', 'PUBLIC')
+                ->where('status', 'FOR CONSTRUCTION')
+                ->where('approval_state', 'RELEASED')
+                ->where('scan_status', 'CLEAN')
+                ->orderByDesc('issue_date')
+                ->orderByDesc('id')
+                ->limit(30)
+                ->get();
+        }
+
         return view('public.library', [
             'title' => 'Technical Library · '.config('edenville.company.name'),
             'company' => config('edenville.company'),
             'documents' => config('edenville.library_documents'),
+            'releasedDocuments' => $releasedDocs,
         ]);
+    }
+
+    public function apiDocuments(): JsonResponse
+    {
+        $publicOrg = $this->resolvePublicOrganization();
+        if (! $publicOrg) {
+            return response()->json(['documents' => []]);
+        }
+
+        $docs = Document::query()
+            ->where('organization_id', $publicOrg->id)
+            ->where('access_level', 'public')
+            ->where('classification', 'PUBLIC')
+            ->where('status', 'FOR CONSTRUCTION')
+            ->where('approval_state', 'RELEASED')
+            ->where('scan_status', 'CLEAN')
+            ->orderByDesc('issue_date')
+            ->orderByDesc('id')
+            ->get(['id', 'title', 'doc_number', 'revision', 'status', 'issue_date', 'description', 'size_bytes']);
+
+        return response()->json(['documents' => $docs]);
+    }
+
+    public function downloadPublicDocument(Document $document, VaultFileService $vault): BinaryFileResponse
+    {
+        $publicOrg = $this->resolvePublicOrganization();
+        if (
+            ! $publicOrg
+            || (int) $document->organization_id !== (int) $publicOrg->id
+            || $document->access_level !== 'public'
+            || $document->classification !== 'PUBLIC'
+            || $document->status !== 'FOR CONSTRUCTION'
+            || $document->approval_state !== 'RELEASED'
+            || $document->scan_status !== 'CLEAN'
+        ) {
+            abort(404, 'Document not found.');
+        }
+
+        return $vault->streamVerifiedDownload($document->stored_name, $document->original_name, $document->sha256);
     }
 
     public function downloadLibraryPdf(string $slug): BinaryFileResponse
@@ -220,7 +280,7 @@ class PublicSiteController extends Controller
         ]);
     }
 
-    public function submitLead(Request $request, AuditLogger $audit): JsonResponse|RedirectResponse
+    public function submitLead(Request $request, AuditLogger $audit, VaultFileService $vault): JsonResponse|RedirectResponse
     {
         $publicOrg = $this->resolvePublicOrganization();
         if (! $publicOrg) {
@@ -237,6 +297,7 @@ class PublicSiteController extends Controller
             return back()->with('status', "Thank you. Reference {$fakeRef} received.");
         }
 
+        $maxFiles = max(1, (int) config('efios.max_files', 8));
         $validated = $request->validate([
             'category' => ['required', Rule::in(Lead::CATEGORIES)],
             'name' => ['required', 'string', 'min:2', 'max:120'],
@@ -251,6 +312,8 @@ class PublicSiteController extends Controller
             'services' => ['nullable', 'array', 'max:12'],
             'services.*' => ['string', 'max:60'],
             'description' => ['required', 'string', 'min:10', 'max:4000'],
+            'attachments' => ['nullable', 'array', "max:{$maxFiles}"],
+            'attachments.*' => ['file'],
             'consent' => ['accepted'],
         ], [
             'consent.accepted' => 'Explicit consent to the Privacy Policy is required before submitting your enquiry.',
@@ -258,42 +321,67 @@ class PublicSiteController extends Controller
 
         $ref = 'ENQ-'.strtoupper(Str::random(6));
         $ipHash = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
+        $storedNames = [];
 
-        $lead = DB::transaction(function () use ($publicOrg, $ref, $validated, $ipHash, $request) {
-            $lead = Lead::query()->create([
-                'organization_id' => $publicOrg->id,
-                'ref' => $ref,
-                'source' => 'website',
-                'category' => $validated['category'],
-                'name' => trim($validated['name']),
-                'company' => $validated['company'] ?? null,
-                'email' => strtolower(trim($validated['email'])),
-                'phone' => $validated['phone'] ?? null,
-                'whatsapp' => $validated['whatsapp'] ?? null,
-                'location' => $validated['location'] ?? null,
-                'project_type' => $validated['project_type'],
-                'stage' => $validated['stage'],
-                'budget' => $validated['budget'] ?? null,
-                'services_json' => json_encode(array_values($validated['services'] ?? [])),
-                'description' => trim($validated['description']),
-                'status' => 'NEW',
-                'consent_at' => now(),
-                'consent_version' => (string) config('efios.privacy_version', 'draft-2026-12'),
-                'ip_hash' => $ipHash,
-                'referrer' => Str::limit((string) $request->headers->get('referer', ''), 300, ''),
-            ]);
+        try {
+            $lead = DB::transaction(function () use ($publicOrg, $ref, $validated, $ipHash, $request, $vault, &$storedNames) {
+                $lead = Lead::query()->create([
+                    'organization_id' => $publicOrg->id,
+                    'ref' => $ref,
+                    'source' => 'website',
+                    'category' => $validated['category'],
+                    'name' => trim($validated['name']),
+                    'company' => $validated['company'] ?? null,
+                    'email' => strtolower(trim($validated['email'])),
+                    'phone' => $validated['phone'] ?? null,
+                    'whatsapp' => $validated['whatsapp'] ?? null,
+                    'location' => $validated['location'] ?? null,
+                    'project_type' => $validated['project_type'],
+                    'stage' => $validated['stage'],
+                    'budget' => $validated['budget'] ?? null,
+                    'services_json' => json_encode(array_values($validated['services'] ?? [])),
+                    'description' => trim($validated['description']),
+                    'status' => 'NEW',
+                    'consent_at' => now(),
+                    'consent_version' => (string) config('efios.privacy_version', 'draft-2026-12'),
+                    'ip_hash' => $ipHash,
+                    'referrer' => Str::limit((string) $request->headers->get('referer', ''), 300, ''),
+                ]);
 
-            EmailOutbox::query()->create([
-                'organization_id' => $publicOrg->id,
-                'recipient_json' => json_encode([config('edenville.company.email')]),
-                'subject' => "Project enquiry — {$ref}",
-                'body' => "Category: {$lead->category}\nName: {$lead->name}\nProject Type: {$lead->project_type}\nStage: {$lead->stage}\n",
-                'reply_to' => $lead->email,
-                'status' => EmailOutbox::STATUS_PENDING,
-            ]);
+                foreach ($request->file('attachments', []) as $uploaded) {
+                    $meta = $vault->storeUpload($uploaded, 'lead', $lead->id, 'attachments');
+                    $storedNames[] = $meta['stored_name'];
+                    Attachment::query()->create([
+                        'organization_id' => $publicOrg->id,
+                        'owner_type' => 'lead',
+                        'owner_id' => $lead->id,
+                        'original_name' => $meta['original_name'],
+                        'stored_name' => $meta['stored_name'],
+                        'mime_type' => $meta['mime_type'],
+                        'size_bytes' => $meta['size_bytes'],
+                        'sha256' => $meta['sha256'],
+                        'scan_status' => $meta['scan_status'],
+                        'scan_checked_at' => $meta['scan_checked_at'],
+                    ]);
+                }
 
-            return $lead;
-        });
+                EmailOutbox::query()->create([
+                    'organization_id' => $publicOrg->id,
+                    'recipient_json' => json_encode([config('edenville.company.email')]),
+                    'subject' => "Project enquiry — {$ref}",
+                    'body' => "Category: {$lead->category}\nName: {$lead->name}\nProject Type: {$lead->project_type}\nStage: {$lead->stage}\n",
+                    'reply_to' => $lead->email,
+                    'status' => EmailOutbox::STATUS_PENDING,
+                ]);
+
+                return $lead;
+            });
+        } catch (\Throwable $e) {
+            foreach ($storedNames as $stored) {
+                $vault->deleteStoredFile($stored);
+            }
+            throw $e;
+        }
 
         $audit->record($publicOrg->id, 'lead.created', 'lead', $lead->id, ['ref' => $ref, 'category' => $lead->category], null, $request);
 
@@ -382,7 +470,7 @@ class PublicSiteController extends Controller
         return redirect()->route('shop')->with('status', "Quote request queued cleanly under reference {$ref}.");
     }
 
-    public function submitApplication(Request $request, AuditLogger $audit): JsonResponse|RedirectResponse
+    public function submitApplication(Request $request, AuditLogger $audit, VaultFileService $vault): JsonResponse|RedirectResponse
     {
         $publicOrg = $this->resolvePublicOrganization();
         if (! $publicOrg) {
@@ -398,12 +486,15 @@ class PublicSiteController extends Controller
             return back()->with('status', "Application {$fakeRef} logged.");
         }
 
+        $maxFiles = max(1, (int) config('efios.max_files', 8));
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'email', 'max:190'],
             'phone' => ['nullable', 'string', 'max:40'],
             'area' => ['required', Rule::in(Application::CAREER_AREAS)],
             'cover_note' => ['required', 'string', 'min:10', 'max:4000'],
+            'attachments' => ['nullable', 'array', "max:{$maxFiles}"],
+            'attachments.*' => ['file'],
             'consent' => ['accepted'],
         ], [
             'consent.accepted' => 'Explicit privacy consent is required for career applications.',
@@ -411,33 +502,58 @@ class PublicSiteController extends Controller
 
         $ref = 'APP-'.strtoupper(Str::random(6));
         $ipHash = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
+        $storedNames = [];
 
-        $appRecord = DB::transaction(function () use ($publicOrg, $ref, $validated, $ipHash) {
-            $app = Application::query()->create([
-                'organization_id' => $publicOrg->id,
-                'ref' => $ref,
-                'name' => trim($validated['name']),
-                'email' => strtolower(trim($validated['email'])),
-                'phone' => $validated['phone'] ?? null,
-                'area' => $validated['area'],
-                'cover_note' => trim($validated['cover_note']),
-                'status' => 'NEW',
-                'consent_at' => now(),
-                'consent_version' => (string) config('efios.privacy_version', 'draft-2026-12'),
-                'ip_hash' => $ipHash,
-            ]);
+        try {
+            $appRecord = DB::transaction(function () use ($publicOrg, $ref, $validated, $ipHash, $request, $vault, &$storedNames) {
+                $app = Application::query()->create([
+                    'organization_id' => $publicOrg->id,
+                    'ref' => $ref,
+                    'name' => trim($validated['name']),
+                    'email' => strtolower(trim($validated['email'])),
+                    'phone' => $validated['phone'] ?? null,
+                    'area' => $validated['area'],
+                    'cover_note' => trim($validated['cover_note']),
+                    'status' => 'NEW',
+                    'consent_at' => now(),
+                    'consent_version' => (string) config('efios.privacy_version', 'draft-2026-12'),
+                    'ip_hash' => $ipHash,
+                ]);
 
-            EmailOutbox::query()->create([
-                'organization_id' => $publicOrg->id,
-                'recipient_json' => json_encode([config('edenville.company.email')]),
-                'subject' => "Application — {$app->area} — {$ref}",
-                'body' => "Applicant: {$app->name}\nDiscipline: {$app->area}\n",
-                'reply_to' => $app->email,
-                'status' => EmailOutbox::STATUS_PENDING,
-            ]);
+                foreach ($request->file('attachments', []) as $uploaded) {
+                    $meta = $vault->storeUpload($uploaded, 'application', $app->id, 'attachments');
+                    $storedNames[] = $meta['stored_name'];
+                    Attachment::query()->create([
+                        'organization_id' => $publicOrg->id,
+                        'owner_type' => 'application',
+                        'owner_id' => $app->id,
+                        'original_name' => $meta['original_name'],
+                        'stored_name' => $meta['stored_name'],
+                        'mime_type' => $meta['mime_type'],
+                        'size_bytes' => $meta['size_bytes'],
+                        'sha256' => $meta['sha256'],
+                        'scan_status' => $meta['scan_status'],
+                        'scan_checked_at' => $meta['scan_checked_at'],
+                    ]);
+                }
 
-            return $app;
-        });
+                EmailOutbox::query()->create([
+                    'organization_id' => $publicOrg->id,
+                    'recipient_json' => json_encode([config('edenville.company.email')]),
+                    'subject' => "Application — {$app->area} — {$ref}",
+                    'body' => "Applicant: {$app->name}\nDiscipline: {$app->area}\n",
+                    'reply_to' => $app->email,
+                    'status' => EmailOutbox::STATUS_PENDING,
+                ]);
+
+                return $app;
+            });
+        } catch (\Throwable $e) {
+            foreach ($storedNames as $stored) {
+                $vault->deleteStoredFile($stored);
+            }
+            throw $e;
+        }
 
         $audit->record($publicOrg->id, 'application.created', 'application', $appRecord->id, ['ref' => $ref, 'area' => $appRecord->area], null, $request);
 

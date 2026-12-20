@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Document;
 use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\Project;
@@ -254,5 +255,168 @@ class AccessControlService
             User::ROLE_PROCUREMENT => OrganizationMembership::ROLE_PROCUREMENT,
             default => null,
         };
+    }
+
+    public function canAccessDocument(User $user, Document $document): bool
+    {
+        if (! $user->is_active || $document->scan_status !== 'CLEAN') {
+            return false;
+        }
+
+        if (in_array($user->role, User::INTERNAL_ROLES, true)) {
+            if ($document->project_id !== null) {
+                $project = $document->relationLoaded('project')
+                    ? $document->project
+                    : Project::query()->find($document->project_id);
+
+                return $project !== null && $this->canAccessProject($user, $project);
+            }
+
+            return $this->canAccessOrganization($user, $document->organization_id);
+        }
+
+        if (in_array($user->role, [User::ROLE_FINANCE, User::ROLE_PROCUREMENT], true) && $document->project_id !== null) {
+            return false;
+        }
+
+        if ($document->approval_state !== 'RELEASED' || ! in_array($document->status, ['FOR TENDER', 'FOR CONSTRUCTION'], true)) {
+            return false;
+        }
+
+        if (in_array($document->classification, ['INTERNAL', 'RESTRICTED'], true)) {
+            return false;
+        }
+
+        $roleAccessMap = [
+            User::ROLE_CLIENT => 'client',
+            User::ROLE_CONSULTANT => 'consultant',
+            User::ROLE_PROJECT_MANAGER => 'project_manager',
+            User::ROLE_PROCUREMENT => 'procurement',
+            User::ROLE_SUPPLIER => 'supplier',
+        ];
+        $accessSlug = $roleAccessMap[$user->role] ?? null;
+        if ($accessSlug === null) {
+            return false;
+        }
+
+        if ($document->project_id === null) {
+            return $document->access_level === 'public' && $document->classification === 'PUBLIC';
+        }
+
+        $project = $document->relationLoaded('project')
+            ? $document->project
+            : Project::query()->find($document->project_id);
+
+        if ($project === null || ! $this->canAccessProject($user, $project)) {
+            return false;
+        }
+
+        $membership = ProjectMembership::query()
+            ->where('project_id', $project->id)
+            ->where('user_id', $user->id)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $membership) {
+            return false;
+        }
+
+        $compatibleRoles = match ($user->role) {
+            User::ROLE_CLIENT => [ProjectMembership::ROLE_CLIENT, ProjectMembership::ROLE_VIEWER],
+            User::ROLE_CONSULTANT => [ProjectMembership::ROLE_CONSULTANT, ProjectMembership::ROLE_ENGINEER, ProjectMembership::ROLE_VIEWER],
+            User::ROLE_PROJECT_MANAGER => [ProjectMembership::ROLE_PROJECT_MANAGER, ProjectMembership::ROLE_VIEWER],
+            User::ROLE_PROCUREMENT => [ProjectMembership::ROLE_PROCUREMENT, ProjectMembership::ROLE_VIEWER],
+            User::ROLE_SUPPLIER => [ProjectMembership::ROLE_SUPPLIER, ProjectMembership::ROLE_VIEWER],
+            default => [],
+        };
+
+        if (! in_array($membership->project_role, $compatibleRoles, true)) {
+            return false;
+        }
+
+        if (! in_array($document->access_level, ['public', $accessSlug], true)) {
+            return false;
+        }
+
+        return match ($document->classification) {
+            'PUBLIC' => true,
+            'CLIENT_CONFIDENTIAL' => in_array($user->role, [User::ROLE_CLIENT, User::ROLE_CONSULTANT, User::ROLE_PROJECT_MANAGER], true)
+                && in_array($document->access_level, ['client', 'consultant', 'project_manager', 'public'], true),
+            'CONFIDENTIAL' => in_array($user->role, [User::ROLE_CONSULTANT, User::ROLE_PROJECT_MANAGER], true)
+                && in_array($document->access_level, ['consultant', 'project_manager'], true),
+            default => false,
+        };
+    }
+
+    public function canWorkflowInspectDocument(User $user, Document $document): bool
+    {
+        if (! $user->is_active) {
+            return false;
+        }
+
+        if (in_array($user->role, User::INTERNAL_ROLES, true)) {
+            if ($document->project_id !== null) {
+                $project = $document->relationLoaded('project')
+                    ? $document->project
+                    : Project::query()->find($document->project_id);
+
+                return $project !== null && $this->canAccessProject($user, $project);
+            }
+
+            return $this->canAccessOrganization($user, $document->organization_id);
+        }
+
+        if (! in_array($user->role, [User::ROLE_CONSULTANT, User::ROLE_PROJECT_MANAGER], true) || $document->project_id === null) {
+            return false;
+        }
+
+        if (in_array($document->classification, ['INTERNAL', 'RESTRICTED'], true)) {
+            return false;
+        }
+
+        $membership = ProjectMembership::query()
+            ->where('project_id', $document->project_id)
+            ->where('user_id', $user->id)
+            ->where('is_active', true)
+            ->whereHas('project.organization', fn (Builder $q) => $q->where('status', Organization::STATUS_ACTIVE))
+            ->first();
+
+        if (! $membership) {
+            return false;
+        }
+
+        $expectedProjectRoles = $user->role === User::ROLE_CONSULTANT
+            ? [ProjectMembership::ROLE_CONSULTANT, ProjectMembership::ROLE_ENGINEER]
+            : [ProjectMembership::ROLE_PROJECT_MANAGER];
+
+        if (! in_array($membership->project_role, $expectedProjectRoles, true)) {
+            return false;
+        }
+
+        $allowedAccess = match ($document->classification) {
+            'PUBLIC' => ['public', 'consultant', 'project_manager'],
+            'CLIENT_CONFIDENTIAL' => ['client', 'consultant', 'project_manager'],
+            'CONFIDENTIAL' => ['consultant', 'project_manager'],
+            default => [],
+        };
+
+        return in_array($document->access_level, $allowedAccess, true);
+    }
+
+    public function isEligibleDocumentReviewer(User $candidate, Document $document): bool
+    {
+        if (! $candidate->is_active || (int) $candidate->id === (int) $document->uploaded_by) {
+            return false;
+        }
+
+        if (in_array($candidate->role, User::INTERNAL_ROLES, true)) {
+            return $this->canAccessOrganization($candidate, $document->organization_id);
+        }
+
+        if (! in_array($candidate->role, [User::ROLE_CONSULTANT, User::ROLE_PROJECT_MANAGER], true) || $document->project_id === null) {
+            return false;
+        }
+
+        return $this->canWorkflowInspectDocument($candidate, $document);
     }
 }

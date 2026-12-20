@@ -36,6 +36,9 @@
                         Project Portal
                     </a>
                     @if (isset($activeOrg) && in_array(auth()->user()->role, [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_STAFF], true))
+                        <a href="{{ route('admin.documents.index') }}" class="rounded-lg px-3 py-2 font-medium {{ request()->routeIs('admin.documents.*', 'vault.documents.*') ? 'bg-white/15 text-white' : 'text-slate-200 hover:bg-white/10' }}">
+                            Documents
+                        </a>
                         <a href="{{ route('admin.leads.index') }}" class="rounded-lg px-3 py-2 font-medium {{ request()->routeIs('admin.leads.*') ? 'bg-white/15 text-white' : 'text-slate-200 hover:bg-white/10' }}">
                             CRM Leads
                         </a>
@@ -73,6 +76,9 @@
                     Project Portal
                 </a>
                 @if (isset($activeOrg) && in_array(auth()->user()->role, [\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_STAFF], true))
+                    <a href="{{ route('admin.documents.index') }}" class="block min-h-[44px] rounded-xl px-3 py-2.5 font-medium {{ request()->routeIs('admin.documents.*', 'vault.documents.*') ? 'bg-white/15 text-white' : 'text-slate-200' }}">
+                        Document Vault
+                    </a>
                     <a href="{{ route('admin.leads.index') }}" class="block min-h-[44px] rounded-xl px-3 py-2.5 font-medium {{ request()->routeIs('admin.leads.*') ? 'bg-white/15 text-white' : 'text-slate-200' }}">
                         CRM Leads &amp; Careers
                     </a>

@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', [HealthController::class, 'health']);
 Route::get('/ready', [HealthController::class, 'ready']);
 Route::get('/news', [PublicSiteController::class, 'apiNews'])->middleware('throttle:web-read');
+Route::get('/documents', [PublicSiteController::class, 'apiDocuments'])->middleware('throttle:web-read');
+Route::get('/documents/{document}/download', [PublicSiteController::class, 'downloadPublicDocument'])->middleware('throttle:web-read');
 
 Route::middleware('throttle:public-submit')->group(function () {
     Route::post('/leads', [PublicSiteController::class, 'submitLead']);

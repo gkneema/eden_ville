@@ -46,5 +46,26 @@
             </div>
         @endif
     </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+        <h2 class="font-display text-xl font-bold text-brand-deep">Project Documents ({{ $projectDocuments->count() }})</h2>
+        @if ($projectDocuments->isEmpty())
+            <p class="text-sm text-concrete">No clean controlled documents accessible on this project under your current role.</p>
+        @else
+            <div class="divide-y divide-slate-100">
+                @foreach ($projectDocuments as $doc)
+                    <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <div>
+                            <p class="font-semibold text-charcoal">{{ $doc->doc_number }} rev {{ $doc->revision }} · {{ $doc->title }}</p>
+                            <p class="text-xs text-concrete">{{ $doc->status }} / {{ $doc->approval_state }} · {{ $doc->classification }} · Scan: {{ $doc->scan_status }}</p>
+                        </div>
+                        <a href="{{ route('vault.documents.show', $doc) }}" class="inline-flex min-h-[40px] items-center rounded-xl border border-slate-300 px-4 text-xs font-bold text-brand-deep hover:bg-slate-50">
+                            Inspect / Download
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </section>
 </div>
 @endsection

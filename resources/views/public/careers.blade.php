@@ -24,7 +24,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('public.applications.store') }}" class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-5">
+    <form method="POST" action="{{ route('public.applications.store') }}" enctype="multipart/form-data" class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-5">
         @csrf
         <div class="sr-only" aria-hidden="true">
             <label for="app-website">Leave empty</label>
@@ -57,6 +57,11 @@
         <div>
             <label for="app-cover" class="block text-xs font-semibold mb-1.5">Experience Summary &amp; Cover Note *</label>
             <textarea id="app-cover" name="cover_note" rows="5" required placeholder="Briefly outline your qualifications, EBK/IQSK/BORAQS standing if applicable, and recent project roles..." class="w-full rounded-xl border border-slate-300 p-3 text-sm">{{ old('cover_note') }}</textarea>
+        </div>
+
+        <div>
+            <label for="app-attachments" class="block text-xs font-semibold mb-1.5">Optional CV / Practicing Certificate (.pdf, .docx)</label>
+            <input id="app-attachments" name="attachments[]" type="file" multiple class="w-full rounded-xl border border-slate-300 p-2 text-xs">
         </div>
 
         <label class="flex items-start gap-2.5 text-xs text-concrete">
